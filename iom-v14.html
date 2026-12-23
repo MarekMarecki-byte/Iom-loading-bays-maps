@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>IoM Driver</title>
+
+<style>
+
+body{margin:0;font-family:sans-serif;display:flex;flex-direction:column;height:100vh}
+
+#top{background:#0f172a;color:#fff;padding:8px;z-index:1000}.bar{display:flex;gap:5px;align-items:center}
+
+#search{width:95px;padding:8px;border-radius:8px;border:none;font-size:13px}
+
+.tb{background:#334155;color:#fff;border:none;border-radius:8px;padding:7px 8px;font-size:15px;text-decoration:none;display:flex;align-items:center}
+
+#res{background:#fff;color:#000;border-radius:8px;margin-top:4px;max-height:140px;overflow-y:auto;display:none}
+
+.item{padding:8px;border-bottom:1px solid #eee;font-size:14px}#map{flex:1}
+
+#ad{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);width:90%;max-width:400px;background:rgba(15,23,42,.9);color:#e2e8f0;font-size:11px;text-align:center;padding:5px;border-radius:8px;z-index:1000}
+
+.btns{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:8px;width:90%;max-width:400px}
+
+.b{border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:bold;color:#fff;flex:1}
+
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:2000;align-items:center;justify-content:center}
+
+.box{background:#fff;padding:16px;border-radius:12px;width:85%;max-width:350px}
+
+input,textarea{width:100%;padding:8px;margin:5px 0 10px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+
+.nav{display:block;text-align:center;background:#2563eb;color:#fff!important;text-decoration:none;padding:8px;border-radius:6px;font-weight:bold;margin-top:6px}
+
+.foto{width:100%;max-height:120px;object-fit:cover;border-radius:6px;margin-top:6px}
+
+.pbtns{display:flex;gap:6px;margin-top:6px}.pbtn{flex:1;border:none;border-radius:6px;padding:6px;font-size:12px;font-weight:bold;color:#fff}
+
+</style></head><body>
+
+<div id="top"><div class="bar"><input id="search" oninput="find()">
+
+<select id="langSel" class="tb" onchange="setLang(this.value)"><option value="pl">🇵🇱</option><option value="en">🇬🇧</option><option value="de">🇩🇪</option><option value="es">🇪🇸</option></select>
+
+<a id="wBtn" class="tb" style="background:#0284c7" target="_blank">🌤️</a>
+
+<a id="rBtn" class="tb" style="background:#7c3aed" target="_blank">📻</a>
+
+<a class="tb" style="background:#dc2626" href="tel:999" title="Emergency 999">🆘</a>
+
+<a class="tb" style="background:#0369a1" href="https://www.steam-packet.com" target="_blank" title="Steam Packet Sailings">🚢</a>
+
+<button class="tb" onclick="exp()">💾</button><button class="tb" onclick="impF.click()">📂</button>
+
+<button class="tb" style="background:#d97706" onclick="tipM.style.display='flex'">☕</button></div>
+
+<input type="file" id="impF" accept=".json" style="display:none" onchange="imp(event)"><div id="res"></div></div>
+
+<div id="map"></div><div id="ad"></div>
+
+<div class="btns"><button id="bGps" class="b" style="background:#2563eb" onclick="gps()"></button><button id="bAdd" class="b" style="background:#16a34a" onclick="addC()"></button></div>
+
+<div id="modal" class="modal"><div class="box"><h3 id="mTit" style="margin-top:0"></h3><input id="pName"><textarea id="pNote" rows="2"></textarea><input type="file" id="pPhoto" accept="image/*" capture="environment">
+
+<div style="display:flex;gap:8px"><button id="bCan" class="b" style="background:#94a3b8" onclick="modal.style.display='none'"></button><button id="bSav" class="b" style="background:#16a34a" onclick="save()"></button></div></div></div>
+
+<div id="tipM" class="modal"><div class="box"><h3 id="tTit" style="margin-top:0"></h3><p id="tTxt" style="font-size:13px"></p>
+
+<a id="tBtn" class="nav" style="background:#d97706" href="#" onclick="alert('Link PayPal / Monzo')"></a>
+
+<button id="tCls" class="b" style="background:#94a3b8;width:100%;margin-top:8px" onclick="tipM.style.display='none'"></button></div></div>
+
+<script>
+
+const T={
+
+pl:{s:"🔍 Szukaj...",ad:"💛 Reklama • <b>100% dochodu</b> na leczenie dzieci",gps:"📍 Gdzie jestem",add:"➕ Dodaj",np:"Nowy punkt",ep:"Edytuj",n:"Nazwa firmy",d:"Wskazówki",c:"Anuluj",sv:"Zapisz",nv:"🚗 Prowadź",ed:"✏️ Edytuj",dl:"🗑️ Usuń",ask:"Usunąć?",tt:"☕ Wesprzyj",tx:"Apka 100% darmowa dla kierowców IoM. Postaw kawę:",tb:"💳 Postaw kawę",cl:"Zamknij"},
+
+en:{s:"🔍 Search...",ad:"💛 Ad space • <b>100% revenue</b> for children's care",gps:"📍 Where am I",add:"➕ Add pin",np:"New point",ep:"Edit",n:"Business name",d:"Driver notes",c:"Cancel",sv:"Save",nv:"🚗 Navigate",ed:"✏️ Edit",dl:"🗑️ Delete",ask:"Delete?",tt:"☕ Support",tx:"100% free app for IoM drivers. Buy a coffee:",tb:"💳 Buy a coffee",cl:"Close"},
+
+de:{s:"🔍 Suchen...",ad:"💛 Werbung • <b>100% Einnahmen</b> für kranke Kinder",gps:"📍 Wo bin ich",add:"➕ Punkt",np:"Neuer Punkt",ep:"Ändern",n:"Firmenname",d:"Hinweise",c:"Abbrechen",sv:"Speichern",nv:"🚗 Navigieren",ed:"✏️ Ändern",dl:"🗑️ Löschen",ask:"Löschen?",tt:"☕ Spende",tx:"100% kostenlose App für Fahrer auf IoM. Kaffee spendieren:",tb:"💳 Kaffee spendieren",cl:"Schließen"},
+
+es:{s:"🔍 Buscar...",ad:"💛 Anuncio • <b>100% ingresos</b> para salud infantil",gps:"📍 Dónde estoy",add:"➕ Añadir",np:"Nuevo punto",ep:"Editar",n:"Empresa / lugar",d:"Indicaciones",c:"Cancelar",sv:"Guardar",nv:"🚗 Navegar",ed:"✏️ Editar",dl:"🗑️ Borrar",ask:"¿Borrar?",tt:"☕ Apoyar",tx:"App 100% gratis para conductores IoM. Invita un café:",tb:"💳 Invitar café",cl:"Cerrar"}
+
+};
+
+let lang=localStorage.getItem('iom_l')||'pl';
+
+function setLang(l){lang=l;localStorage.setItem('iom_l',l);langSel.value=l;const t=T[l];search.placeholder=t.s;ad.innerHTML=t.ad;bGps.innerText=t.gps;bAdd.innerText=t.add;pName.placeholder=t.n;pNote.placeholder=t.d;bCan.innerText=t.c;bSav.innerText=t.sv;tTit.innerText=t.tt;tTxt.innerText=t.tx;tBtn.innerText=t.tb;tCls.innerText=t.cl;if(map)draw();}
+
+const u=s=>atob(s);
+
+wBtn.href=u("aHR0cHM6Ly93d3cubWV0Y2hlY2suY29t");rBtn.href=u("aHR0cHM6Ly93d3cubWFueHJhZGlvLmNvbQ==");
+
+const l=document.createElement('link');l.rel='stylesheet';l.href=u("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0LmNzcw==");document.head.appendChild(l);
+
+const sc=document.createElement('script');sc.src=u("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0Lmpz");document.body.appendChild(sc);
+
+const sat=u("aHR0cHM6Ly9zZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbS9BcmNHSVMvcmVzdC9zZXJ2aWNlcy9Xb3JsZF9JbWFnZXJ5L01hcFNlcnZlci90aWxlL3t6fS97eX0ve3h9");
+
+const lbl=u("aHR0cHM6Ly9zZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbS9BcmNHSVMvcmVzdC9zZXJ2aWNlcy9SZWZlcmVuY2UvV29ybGRfVHJhbnNwb3J0YXRpb24vTWFwU2VydmVyL3RpbGUve3p9L3t5fS97eH0=");
+
+const nav=u("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS9tYXBzL2Rpci8/YXBpPTEmZGVzdGluYXRpb249");
+
+let map,coords,editId=null,marks={},places=JSON.parse(localStorage.getItem('iom_v5'))||[{id:1,name:"Ronaldsway Industrial Estate",note:"South entrance / Wjazd od południa",lat:54.0885,lng:-4.6322,img:null}];
+
+setLang(lang);
+
+sc.onload=()=>{map=L.map('map').setView([54.216,-4.548],11);L.layerGroup([L.tileLayer(sat),L.tileLayer(lbl)]).addTo(map);map.on('click',e=>{editId=null;coords=e.latlng;openM()});draw();};
+
+function draw(){const t=T[lang];Object.values(marks).forEach(m=>map.removeLayer(m));marks={};places.forEach(p=>{const pic=p.img?`<img class="foto" src="${p.img}">`:'';marks[p.id]=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br><small>${p.note}</small>${pic}<a class="nav" target="_blank" href="${nav}${p.lat},${p.lng}">${t.nv}</a><div class="pbtns"><button class="pbtn" style="background:#0284c7" onclick="editP(${p.id})">${t.ed}</button><button class="pbtn" style="background:#dc2626" onclick="delP(${p.id})">${t.dl}</button></div>`);});}
+
+function editP(id){const p=places.find(x=>x.id===id);if(!p)return;editId=id;mTit.innerText=T[lang].ep;pName.value=p.name;pNote.value=p.note;pPhoto.value='';modal.style.display='flex';}
+
+function delP(id){if(!confirm(T[lang].ask))return;places=places.filter(x=>x.id!==id);localStorage.setItem('iom_v5',JSON.stringify(places));draw();}
+
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(places)],{type:"application/json"}));a.download="iom-punkty.json";a.click();}
+
+function imp(e){const f=e.target.files.item(0);if(!f)return;const r=new FileReader();r.onload=ev=>{places=JSON.parse(ev.target.result);localStorage.setItem('iom_v5',JSON.stringify(places));draw();};r.readAsText(f);}
+
+function find(){const q=search.value.toLowerCase().trim();if(!q){res.style.display='none';return;}const f=places.filter(p=>p.name.toLowerCase().includes(q)||p.note.toLowerCase().includes(q));res.innerHTML=f.map(p=>`<div class="item" onclick="go(${p.id})"><b>${p.name}</b></div>`).join('');res.style.display=f.length?'block':'none';}
+
+function go(id){const p=places.find(x=>x.id===id);res.style.display='none';search.value=p.name;map.setView([p.lat,p.lng],17);marks[id].openPopup();}
+
+function openM(){mTit.innerText=T[lang].np;pName.value='';pNote.value='';pPhoto.value='';modal.style.display='flex';}
+
+function addC(){editId=null;coords=map.getCenter();openM();}
+
+function gps(){navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],17),()=>alert("GPS!"));}
+
+function save(){if(!pName.value.trim())return alert("!");const done=(imgData)=>{if(editId){const i=places.findIndex(x=>x.id===editId);places[i].name=pName.value.trim();places[i].note=pNote.value.trim()||"-";if(imgData)places[i].img=imgData;}else{editId=Date.now();places.push({id:editId,name:pName.value.trim(),note:pNote.value.trim()||"-",lat:coords.lat,lng:coords.lng,img:imgData});}localStorage.setItem('iom_v5',JSON.stringify(places));draw();modal.style.display='none';go(editId);};const file=pPhoto.files?pPhoto.files.item(0):null;if(file){const r=new FileReader();r.onload=e=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=450/i.width;c.width=450;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',0.7));};i.src=e.target.result;};r.readAsDataURL(file);}else done(null);}
+
+</script></body></html>
+
