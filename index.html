@@ -177,12 +177,11 @@ marks[p.id]=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br><s
 function editP(id){const p=places.find(x=>x.id===id);if(!p)return;editId=id;mTit.innerText=T[lang].ep;pName.value=p.name;pNote.value=p.note;pPhoto.value='';modal.style.display='flex';}
 
 
-
 async function delP(id){
 
 if(!confirm(T[lang].ask))return;
 
-await fetch(SB_URL+"?id=eq."+id,{method:"DELETE",headers:HDR});
+try{await fetch(SB_URL+"?id=eq."+id,{method:"DELETE",headers:HDR});}catch(e){}
 
 places=places.filter(x=>x.id!==id);
 
@@ -198,7 +197,7 @@ function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(ne
 
 
 
-async function imp(e){
+function imp(e){
 
 const f=e.target.files.item(0);if(!f)return;
 
@@ -206,17 +205,31 @@ const r=new FileReader();
 
 r.onload=async ev=>{
 
+try{
+
 const arr=JSON.parse(ev.target.result);
+
+places=arr;
+
+localStorage.setItem('iom_v5',JSON.stringify(places));
+
+draw();
+
+let okCount=0,errCode="";
 
 for(const item of arr){
 
-await fetch(SB_URL,{method:"POST",headers:{...HDR,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify(item)});
+const res=await fetch(SB_URL,{method:"POST",headers:{...HDR,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify(item)});
+
+if(res.ok)okCount++;else errCode=res.status;
 
 }
 
-await loadCloud();
+if(okCount>0)alert("Wysłano do chmury: "+okCount);
 
-alert("Wysłano do chmury: "+arr.length);
+else alert("Wczytano lokalnie ("+arr.length+"), ale baza Supabase zwróciła błąd: "+errCode);
+
+}catch(err){alert("Błąd sieci: "+err.message");}
 
 };
 
@@ -244,6 +257,8 @@ if(!pName.value.trim())return alert("!");
 
 const done=async(imgData)=>{
 
+try{
+
 if(editId){
 
 const i=places.findIndex(x=>x.id===editId);
@@ -254,7 +269,9 @@ places[i].note=pNote.value.trim()||"-";
 
 if(imgData)places[i].img=imgData;
 
-await fetch(SB_URL+"?id=eq."+editId,{method:"PATCH",headers:HDR,body:JSON.stringify({name:places[i].name,note:places[i].note,img:places[i].img})});
+const r=await fetch(SB_URL+"?id=eq."+editId,{method:"PATCH",headers:HDR,body:JSON.stringify({name:places[i].name,note:places[i].note,img:places[i].img})});
+
+if(!r.ok)alert("Błąd chmury: "+r.status);
 
 }else{
 
@@ -264,9 +281,13 @@ const np={id:editId,name:pName.value.trim(),note:pNote.value.trim()||"-",lat:coo
 
 places.push(np);
 
-await fetch(SB_URL,{method:"POST",headers:HDR,body:JSON.stringify(np)});
+const r=await fetch(SB_URL,{method:"POST",headers:HDR,body:JSON.stringify(np)});
+
+if(!r.ok)alert("Błąd chmury: "+r.status);
 
 }
+
+}catch(err){alert("Brak połączenia z bazą!");}
 
 localStorage.setItem('iom_v5',JSON.stringify(places));
 
