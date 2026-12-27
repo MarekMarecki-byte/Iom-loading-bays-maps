@@ -100,21 +100,131 @@ const lbl=u("aHR0cHM6Ly9zZXJ2ZXIuYXJjZ2lzb25saW5lLmNvbS9BcmNHSVMvcmVzdC9zZXJ2aWN
 
 const nav=u("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS9tYXBzL2Rpci8/YXBpPTEmZGVzdGluYXRpb249");
 
-let map,coords,editId=null,marks={},places=JSON.parse(localStorage.getItem('iom_v5'))||[{id:1,name:"Ronaldsway Industrial Estate",note:"South entrance / Wjazd od południa",lat:54.0885,lng:-4.6322,img:null}];
+const SB_URL=u("aHR0cHM6Ly9yYmRha3RvZWZubW1iY3h3cm1hLnN1cGFiYXNlLmNvL3Jlc3QvdjEvcGxhY2Vz");
+
+const SB_KEY="sb_publishable_mC5maKQyjLemno9kkQAisQ_G4xq0I_Z";
+
+const HDR={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
+
+
+
+let map,coords,editId=null,marks={},places=[];
 
 setLang(lang);
 
-sc.onload=()=>{map=L.map('map').setView([54.216,-4.548],11);L.layerGroup([L.tileLayer(sat),L.tileLayer(lbl)]).addTo(map);map.on('click',e=>{editId=null;coords=e.latlng;openM()});draw();};
 
-function draw(){const t=T[lang];Object.values(marks).forEach(m=>map.removeLayer(m));marks={};places.forEach(p=>{const pic=p.img?`<img class="foto" src="${p.img}">`:'';marks[p.id]=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br><small>${p.note}</small>${pic}<a class="nav" target="_blank" href="${nav}${p.lat},${p.lng}">${t.nv}</a><div class="pbtns"><button class="pbtn" style="background:#0284c7" onclick="editP(${p.id})">${t.ed}</button><button class="pbtn" style="background:#dc2626" onclick="delP(${p.id})">${t.dl}</button></div>`);});}
+
+async function loadCloud(){
+
+try{
+
+const r=await fetch(SB_URL+"?select=*",{headers:HDR});
+
+if(r.ok){
+
+places=await r.json();
+
+localStorage.setItem('iom_v5',JSON.stringify(places));
+
+}else{
+
+places=JSON.parse(localStorage.getItem('iom_v5'))||[];
+
+}
+
+}catch(e){
+
+places=JSON.parse(localStorage.getItem('iom_v5'))||[];
+
+}
+
+draw();
+
+}
+
+
+
+sc.onload=()=>{
+
+map=L.map('map').setView([54.216,-4.548],11);
+
+L.layerGroup([L.tileLayer(sat),L.tileLayer(lbl)]).addTo(map);
+
+map.on('click',e=>{editId=null;coords=e.latlng;openM()});
+
+loadCloud();
+
+};
+
+
+
+function draw(){
+
+const t=T[lang];Object.values(marks).forEach(m=>map.removeLayer(m));marks={};
+
+places.forEach(p=>{
+
+const pic=p.img?`<img class="foto" src="${p.img}">`:'';
+
+marks[p.id]=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br><small>${p.note}</small>${pic}<a class="nav" target="_blank" href="${nav}${p.lat},${p.lng}">${t.nv}</a><div class="pbtns"><button class="pbtn" style="background:#0284c7" onclick="editP(${p.id})">${t.ed}</button><button class="pbtn" style="background:#dc2626" onclick="delP(${p.id})">${t.dl}</button></div>`);
+
+});
+
+}
+
+
 
 function editP(id){const p=places.find(x=>x.id===id);if(!p)return;editId=id;mTit.innerText=T[lang].ep;pName.value=p.name;pNote.value=p.note;pPhoto.value='';modal.style.display='flex';}
 
-function delP(id){if(!confirm(T[lang].ask))return;places=places.filter(x=>x.id!==id);localStorage.setItem('iom_v5',JSON.stringify(places));draw();}
+
+
+async function delP(id){
+
+if(!confirm(T[lang].ask))return;
+
+await fetch(SB_URL+"?id=eq."+id,{method:"DELETE",headers:HDR});
+
+places=places.filter(x=>x.id!==id);
+
+localStorage.setItem('iom_v5',JSON.stringify(places));
+
+draw();
+
+}
+
+
 
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(places)],{type:"application/json"}));a.download="iom-punkty.json";a.click();}
 
-function imp(e){const f=e.target.files.item(0);if(!f)return;const r=new FileReader();r.onload=ev=>{places=JSON.parse(ev.target.result);localStorage.setItem('iom_v5',JSON.stringify(places));draw();};r.readAsText(f);}
+
+
+async function imp(e){
+
+const f=e.target.files.item(0);if(!f)return;
+
+const r=new FileReader();
+
+r.onload=async ev=>{
+
+const arr=JSON.parse(ev.target.result);
+
+for(const item of arr){
+
+await fetch(SB_URL,{method:"POST",headers:{...HDR,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify(item)});
+
+}
+
+await loadCloud();
+
+alert("Wysłano do chmury: "+arr.length);
+
+};
+
+r.readAsText(f);
+
+}
+
+
 
 function find(){const q=search.value.toLowerCase().trim();if(!q){res.style.display='none';return;}const f=places.filter(p=>p.name.toLowerCase().includes(q)||p.note.toLowerCase().includes(q));res.innerHTML=f.map(p=>`<div class="item" onclick="go(${p.id})"><b>${p.name}</b></div>`).join('');res.style.display=f.length?'block':'none';}
 
@@ -126,7 +236,48 @@ function addC(){editId=null;coords=map.getCenter();openM();}
 
 function gps(){navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],17),()=>alert("GPS!"));}
 
-function save(){if(!pName.value.trim())return alert("!");const done=(imgData)=>{if(editId){const i=places.findIndex(x=>x.id===editId);places[i].name=pName.value.trim();places[i].note=pNote.value.trim()||"-";if(imgData)places[i].img=imgData;}else{editId=Date.now();places.push({id:editId,name:pName.value.trim(),note:pNote.value.trim()||"-",lat:coords.lat,lng:coords.lng,img:imgData});}localStorage.setItem('iom_v5',JSON.stringify(places));draw();modal.style.display='none';go(editId);};const file=pPhoto.files?pPhoto.files.item(0):null;if(file){const r=new FileReader();r.onload=e=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=450/i.width;c.width=450;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',0.7));};i.src=e.target.result;};r.readAsDataURL(file);}else done(null);}
+
+
+function save(){
+
+if(!pName.value.trim())return alert("!");
+
+const done=async(imgData)=>{
+
+if(editId){
+
+const i=places.findIndex(x=>x.id===editId);
+
+places[i].name=pName.value.trim();
+
+places[i].note=pNote.value.trim()||"-";
+
+if(imgData)places[i].img=imgData;
+
+await fetch(SB_URL+"?id=eq."+editId,{method:"PATCH",headers:HDR,body:JSON.stringify({name:places[i].name,note:places[i].note,img:places[i].img})});
+
+}else{
+
+editId=Date.now();
+
+const np={id:editId,name:pName.value.trim(),note:pNote.value.trim()||"-",lat:coords.lat,lng:coords.lng,img:imgData};
+
+places.push(np);
+
+await fetch(SB_URL,{method:"POST",headers:HDR,body:JSON.stringify(np)});
+
+}
+
+localStorage.setItem('iom_v5',JSON.stringify(places));
+
+draw();modal.style.display='none';go(editId);
+
+};
+
+const file=pPhoto.files?pPhoto.files.item(0):null;
+
+if(file){const r=new FileReader();r.onload=e=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=450/i.width;c.width=450;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',0.7));};i.src=e.target.result;};r.readAsDataURL(file);}else done(null);
+
+}
 
 </script></body></html>
-
