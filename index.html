@@ -48,7 +48,7 @@ input,textarea{width:100%;padding:8px;margin:5px 0 9px;border:1px solid #ccc;bor
 
 <a id="fBtn" class="tb" style="background:#0369a1" target="_blank">🚢</a>
 
-<button class="tb" onclick="exp()">💾</button><button class="tb" onclick="impF.click()">📂</button>
+<button class="tb adm" style="display:none" onclick="exp()">💾</button><button class="tb adm" style="display:none" onclick="impF.click()">📂</button>
 
 <button class="tb" style="background:#d97706" onclick="tipM.style.display='flex'">☕</button></div>
 
@@ -56,7 +56,7 @@ input,textarea{width:100%;padding:8px;margin:5px 0 9px;border:1px solid #ccc;bor
 
 <div id="map"></div><div id="ad"></div>
 
-<div class="btns"><button id="bGps" class="b" style="background:#2563eb" onclick="gps()"></button><button id="bAdd" class="b" style="background:#16a34a" onclick="addC()"></button></div>
+<div class="btns"><button id="bGps" class="b" style="background:#2563eb" onclick="gps()"></button><button id="bAdd" class="b adm" style="background:#16a34a;display:none" onclick="addC()"></button><button id="bAdm" class="b" style="background:#334155;flex:0.35" onclick="togAdm()">🔒</button></div>
 
 <div id="modal" class="modal"><div class="box"><h3 id="mTit" style="margin-top:0"></h3><input id="pName"><textarea id="pNote" rows="2"></textarea><input type="file" id="pPhoto" accept="image/*" capture="environment">
 
@@ -64,7 +64,7 @@ input,textarea{width:100%;padding:8px;margin:5px 0 9px;border:1px solid #ccc;bor
 
 <div id="tipM" class="modal"><div class="box"><h3 id="tTit" style="margin-top:0"></h3><p id="tTxt" style="font-size:13px"></p>
 
-<a id="tBtn" class="nav" style="background:#d97706" href="https://revolut.me/marekcaz1" target="_blank"></a>
+<a id="tBtn" class="nav" style="background:#d97706" href="#" target="_blank"></a>
 
 <button id="tCls" class="b" style="background:#94a3b8;width:100%;margin-top:8px" onclick="tipM.style.display='none'"></button></div></div>
 
@@ -92,6 +92,8 @@ wBtn.href=u("aHR0cHM6Ly93d3cubWV0Y2hlY2suY29t");rBtn.href=u("aHR0cHM6Ly93d3cubWF
 
 fbBtn.href=u("aHR0cHM6Ly93d3cuZmFjZWJvb2suY29tL3NoYXJlLzFBalNLbkZ5Q0Yv");fBtn.href=u("aHR0cHM6Ly93d3cuc3RlYW0tcGFja2V0LmNvbQ==");
 
+tBtn.href="https://revolut.me/marekcaz1
+
 const l=document.createElement('link');l.rel='stylesheet';l.href=u("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0LmNzcw==");document.head.appendChild(l);
 
 const sc=document.createElement('script');sc.src=u("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvbGVhZmxldC8xLjkuNC9sZWFmbGV0Lmpz");document.body.appendChild(sc);
@@ -108,15 +110,23 @@ const SB_KEY="sb_publishable_mC5maKQyjLemno9kkQAisQ_G4xq0I_Z";
 
 const HDR={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
 
+const PASS="IoM2026";
+
+let isAdm=localStorage.getItem('iom_adm')==='1';
+
+function updAdm(){document.querySelectorAll('.adm').forEach(e=>e.style.display=isAdm?'flex':'none');bAdm.innerText=isAdm?'🔓':'🔒';if(map)draw();}
+
+function togAdm(){if(isAdm){isAdm=false;localStorage.removeItem('iom_adm');updAdm();return;}const p=prompt("Admin PIN:");if(p===PASS){isAdm=true;localStorage.setItem('iom_adm','1');updAdm();}else if(p!==null)alert("Wrong PIN!");}
+
 let map,coords,editId=null,marks={},places=[];
 
-setLang(lang);
+setLang(lang);updAdm();
 
 async function loadCloud(){try{const r=await fetch(SB_URL+"?select=*",{headers:HDR});if(r.ok){places=await r.json();localStorage.setItem('iom_v5',JSON.stringify(places));}else{places=JSON.parse(localStorage.getItem('iom_v5'))||[];}}catch(e){places=JSON.parse(localStorage.getItem('iom_v5'))||[];}draw();}
 
-sc.onload=()=>{map=L.map('map').setView([54.216,-4.548],11);L.layerGroup([L.tileLayer(sat),L.tileLayer(lbl)]).addTo(map);map.on('click',e=>{editId=null;coords=e.latlng;openM()});loadCloud();};
+sc.onload=()=>{map=L.map('map').setView([54.216,-4.548],11);L.layerGroup([L.tileLayer(sat),L.tileLayer(lbl)]).addTo(map);map.on('click',e=>{if(!isAdm)return;editId=null;coords=e.latlng;openM()});loadCloud();};
 
-function draw(){const t=T[lang];Object.values(marks).forEach(m=>map.removeLayer(m));marks={};places.forEach(p=>{const pic=p.img?`<img class="foto" src="${p.img}">`:'';marks[p.id]=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br><small>${p.note}</small>${pic}<a class="nav" target="_blank" href="${nav}${p.lat},${p.lng}">${t.nv}</a><div class="pbtns"><button class="pbtn" style="background:#0284c7" onclick="editP(${p.id})">${t.ed}</button><button class="pbtn" style="background:#dc2626" onclick="delP(${p.id})">${t.dl}</button></div>`);});}
+function draw(){const t=T[lang];Object.values(marks).forEach(m=>map.removeLayer(m));marks={};places.forEach(p=>{const pic=p.img?`<img class="foto" src="${p.img}">`:'';const ab=isAdm?`<div class="pbtns"><button class="pbtn" style="background:#0284c7" onclick="editP(${p.id})">${t.ed}</button><button class="pbtn" style="background:#dc2626" onclick="delP(${p.id})">${t.dl}</button></div>`:'';marks[p.id]=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br><small>${p.note}</small>${pic}<a class="nav" target="_blank" href="${nav}${p.lat},${p.lng}">${t.nv}</a>${ab}`);});}
 
 function editP(id){const p=places.find(x=>x.id===id);if(!p)return;editId=id;mTit.innerText=T[lang].ep;pName.value=p.name;pNote.value=p.note;pPhoto.value='';modal.style.display='flex';}
 
@@ -124,7 +134,7 @@ async function delP(id){if(!confirm(T[lang].ask))return;try{await fetch(SB_URL+"
 
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(places)],{type:"application/json"}));a.download="iom-punkty.json";a.click();}
 
-function imp(e){const f=e.target.files.item(0);if(!f)return;const r=new FileReader();r.onload=async ev=>{try{const arr=JSON.parse(ev.target.result);places=arr;localStorage.setItem('iom_v5',JSON.stringify(places));draw();let okCount=0,errCode="";for(const item of arr){const res=await fetch(SB_URL,{method:"POST",headers:{...HDR,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify(item)});if(res.ok)okCount++;else errCode=res.status;}if(okCount>0)alert("Wysłano do chmury: "+okCount);else alert("Wczytano lokalnie ("+arr.length+"), ale baza Supabase zwróciła błąd: "+errCode);}catch(err){alert("Błąd sieci: "+err.message);}};r.readAsText(f);}
+function imp(e){const f=e.target.files.item(0);if(!f)return;const r=new FileReader();r.onload=async ev=>{try{const arr=JSON.parse(ev.target.result);places=arr;localStorage.setItem('iom_v5',JSON.stringify(places));draw();let okCount=0,errCode="";for(const item of arr){const res=await fetch(SB_URL,{method:"POST",headers:{...HDR,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify(item)});if(res.ok)okCount++;else errCode=res.status;}if(okCount>0)alert("Wysłano do chmury: "+okCount);else alert("Wczytano lokalnie ("+arr.length+"), błąd chmury: "+errCode);}catch(err){alert("Błąd sieci: "+err.message);}};r.readAsText(f);}
 
 function find(){const q=search.value.toLowerCase().trim();if(!q){res.style.display='none';return;}const f=places.filter(p=>p.name.toLowerCase().includes(q)||p.note.toLowerCase().includes(q));res.innerHTML=f.map(p=>`<div class="item" onclick="go(${p.id})"><b>${p.name}</b></div>`).join('');res.style.display=f.length?'block':'none';}
 
