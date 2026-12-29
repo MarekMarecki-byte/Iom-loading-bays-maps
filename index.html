@@ -3,22 +3,26 @@
 <style>
 body{margin:0;font-family:sans-serif;display:flex;flex-direction:column;height:100vh}
 #top{background:#0f172a;color:#fff;padding:7px;z-index:1000}.bar{display:flex;gap:4px;align-items:center}
-#search{width:76px;padding:7px;border-radius:8px;border:none;font-size:13px}
-.tb{background:#334155;color:#fff;border:none;border-radius:8px;padding:7px;font-size:14px;text-decoration:none;display:flex;align-items:center}
+#search{width:70px;padding:7px;border-radius:8px;border:none;font-size:13px}
+.tb{background:#334155;color:#fff;border:none;border-radius:8px;padding:6px;font-size:14px;text-decoration:none;display:flex;align-items:center;cursor:pointer}
 #res{background:#fff;color:#000;border-radius:8px;margin-top:4px;max-height:140px;overflow-y:auto;display:none}
 .item{padding:8px;border-bottom:1px solid #eee;font-size:14px}#map{flex:1}
 #ad{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);width:90%;max-width:400px;background:rgba(15,23,42,.9);color:#e2e8f0;font-size:11px;text-align:center;padding:5px;border-radius:8px;z-index:1000}
 .btns{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:8px;width:90%;max-width:400px}
-.b{border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:bold;color:#fff;flex:1}
+.b{border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:bold;color:#fff;flex:1;cursor:pointer}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:2000;align-items:center;justify-content:center}
-.box{background:#fff;padding:15px;border-radius:12px;width:85%;max-width:350px}
-input,textarea{width:100%;padding:8px;margin:5px 0 9px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+.box{background:#fff;padding:15px;border-radius:12px;width:88%;max-width:380px;max-height:85vh;overflow-y:auto}
+input,textarea,select.inp{width:100%;padding:8px;margin:5px 0 9px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:14px}
 .nav{display:block;text-align:center;background:#2563eb;color:#fff!important;text-decoration:none;padding:8px;border-radius:6px;font-weight:bold;margin-top:6px;font-size:13px}
 .foto{width:100%;max-height:120px;object-fit:cover;border-radius:6px;margin-top:6px}
-.pbtns{display:flex;gap:6px;margin-top:6px}.pbtn{flex:1;border:none;border-radius:6px;padding:6px;font-size:12px;font-weight:bold;color:#fff}
+.pbtns{display:flex;gap:6px;margin-top:6px}.pbtn{flex:1;border:none;border-radius:6px;padding:6px;font-size:12px;font-weight:bold;color:#fff;cursor:pointer}
+.lp-row{display:flex;justify-content:space-between;align-items:center;background:#f1f5f9;padding:7px 9px;border-radius:6px;margin-bottom:5px;font-size:13px}
+.lp-plan{background:#ecfdf5;border:1px solid #10b981;padding:9px;border-radius:8px;margin-top:10px}
+.lp-step{padding:5px 0;border-bottom:1px dashed #a7f3d0;font-size:13px}.lp-step:last-child{border-bottom:none}
 </style></head><body>
 <div id="top"><div class="bar"><input id="search" oninput="find()">
 <select id="langSel" class="tb" onchange="setLang(this.value)"><option value="pl">🇵🇱</option><option value="en">🇬🇧</option><option value="de">🇩🇪</option><option value="es">🇪🇸</option></select>
+<button class="tb" style="background:#059669" onclick="openLP()">📦</button>
 <a id="wBtn" class="tb" style="background:#0284c7" target="_blank">🌤️</a>
 <a id="rBtn" class="tb" style="background:#7c3aed" target="_blank">📻</a>
 <a id="fbBtn" class="tb" style="background:#1877f2" target="_blank">🚛</a>
@@ -28,20 +32,39 @@ input,textarea{width:100%;padding:8px;margin:5px 0 9px;border:1px solid #ccc;bor
 <input type="file" id="impF" accept=".json" style="display:none" onchange="imp(event)"><div id="res"></div></div>
 <div id="map"></div><div id="ad"></div>
 <div class="btns"><button id="bGps" class="b" style="background:#2563eb" onclick="gps()"></button><button id="bAdd" class="b adm" style="background:#16a34a;display:none" onclick="addC()"></button><button id="bAdm" class="b" style="background:#334155;flex:0.35" onclick="togAdm()">🔒</button></div>
+
 <div id="modal" class="modal"><div class="box"><h3 id="mTit" style="margin-top:0"></h3><input id="pName"><textarea id="pNote" rows="2"></textarea><input type="file" id="pPhoto" accept="image/*" capture="environment">
 <div style="display:flex;gap:8px"><button id="bCan" class="b" style="background:#94a3b8" onclick="modal.style.display='none'"></button><button id="bSav" class="b" style="background:#16a34a" onclick="save()"></button></div></div></div>
+
+<div id="lpM" class="modal"><div class="box">
+<h3 id="lpTit" style="margin-top:0;margin-bottom:6px"></h3>
+<p id="lpSub" style="font-size:12px;color:#475569;margin-top:0"></p>
+<select id="lpSel" class="inp" onchange="if(this.value)lpTxt.value=this.value"></select>
+<div style="display:flex;gap:6px">
+<input id="lpTxt" style="flex:2;margin:0">
+<input id="lpPal" type="number" min="1" max="50" value="1" style="flex:0.7;margin:0;text-align:center">
+<button id="lpAddB" class="b" style="background:#059669;flex:0.6;padding:8px" onclick="addLP()">+</button>
+</div>
+<div id="lpList" style="margin-top:10px"></div>
+<div id="lpOut"></div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<button id="lpClr" class="b" style="background:#dc2626" onclick="clrLP()"></button>
+<button id="lpCls" class="b" style="background:#64748b" onclick="lpM.style.display='none'"></button>
+</div></div></div>
+
 <div id="tipM" class="modal"><div class="box"><h3 id="tTit" style="margin-top:0"></h3><p id="tTxt" style="font-size:13px"></p>
 <a id="tBtn" class="nav" style="background:#d97706" href="https://revolut.me/marekcaz1" target="_blank"></a>
 <button id="tCls" class="b" style="background:#94a3b8;width:100%;margin-top:8px" onclick="tipM.style.display='none'"></button></div></div>
+
 <script>
 const T={
-pl:{s:"🔍 Szukaj",ad:"💛 Reklama • <b>100% dochodu</b> na leczenie dzieci",gps:"📍 Gdzie jestem",add:"➕ Dodaj",np:"Nowy punkt",ep:"Edytuj",n:"Nazwa firmy",d:"Wskazówki",c:"Anuluj",sv:"Zapisz",nv:"🚗 Prowadź",ed:"✏️ Edytuj",dl:"🗑️ Usuń",ask:"Usunąć?",tt:"☕ Wesprzyj",tx:"Stronka 100% darmowa, jeżeli masz ochotę wesprzeć mnie w mojej pracy ponieważ tworzę to w swoim własnym czasie, postaw mi kawę, dziękuję z góry.",tb:"💳 Postaw kawę",cl:"Zamknij"},
-en:{s:"🔍 Search",ad:"💛 Ad space • <b>100% revenue</b> for children's care",gps:"📍 Where am I",add:"➕ Add pin",np:"New point",ep:"Edit",n:"Business name",d:"Driver notes",c:"Cancel",sv:"Save",nv:"🚗 Navigate",ed:"✏️ Edit",dl:"🗑️ Delete",ask:"Delete?",tt:"☕ Support",tx:"100% free app for IoM drivers. Buy a coffee:",tb:"💳 Buy a coffee",cl:"Close"},
-de:{s:"🔍 Suchen",ad:"💛 Werbung • <b>100% Einnahmen</b> für kranke Kinder",gps:"📍 Wo bin ich",add:"➕ Punkt",np:"Neuer Punkt",ep:"Ändern",n:"Firmenname",d:"Hinweise",c:"Abbrechen",sv:"Speichern",nv:"🚗 Navigieren",ed:"✏️ Ändern",dl:"🗑️ Löschen",ask:"Löschen?",tt:"☕ Spende",tx:"100% kostenlose App für Fahrer auf IoM. Kaffee spendieren:",tb:"💳 Kaffee spendieren",cl:"Schließen"},
-es:{s:"🔍 Buscar",ad:"💛 Anuncio • <b>100% ingresos</b> para salud infantil",gps:"📍 Dónde estoy",add:"➕ Añadir",np:"Nuevo punto",ep:"Editar",n:"Empresa / lugar",d:"Indicaciones",c:"Cancelar",sv:"Guardar",nv:"🚗 Navegar",ed:"✏️ Editar",dl:"🗑️ Borrar",ask:"¿Borrar?",tt:"☕ Apoyar",tx:"App 100% gratis para conductores IoM. Invita un café:",tb:"💳 Invitar café",cl:"Cerrar"}
+pl:{s:"🔍 Szukaj",ad:"💛 Reklama • <b>100% dochodu</b> na leczenie dzieci",gps:"📍 Gdzie jestem",add:"➕ Dodaj",np:"Nowy punkt",ep:"Edytuj",n:"Nazwa firmy",d:"Wskazówki",c:"Anuluj",sv:"Zapisz",nv:"🚗 Prowadź",ed:"✏️ Edytuj",dl:"🗑️ Usuń",ask:"Usunąć?",tt:"☕ Wesprzyj",tx:"Stronka 100% darmowa, jeżeli masz ochotę wesprzeć mnie w mojej pracy ponieważ tworzę to w swoim własnym czasie, postaw mi kawę, dziękuję z góry.",tb:"💳 Postaw kawę",cl:"Zamknij",lpt:"📦 Plan załadunku (LIFO)",lps:"Dodaj punkty w kolejności rozładunku (Stop 1, 2, 3...):",lp0:"-- Wybierz firmę z mapy lub wpisz niżej --",lpn:"Nazwa punktu / adres",lph:"Kolejność ładowania na pakę (od ściany grodziowej do drzwi):",lp1:"1. NA SAM PRZÓD (ściana)",lpl:"OSTATNI (przy drzwiach)",lptot:"Razem palet:",lpclr:"Wyczyść"},
+en:{s:"🔍 Search",ad:"💛 Ad space • <b>100% revenue</b> for children's care",gps:"📍 Where am I",add:"➕ Add pin",np:"New point",ep:"Edit",n:"Business name",d:"Driver notes",c:"Cancel",sv:"Save",nv:"🚗 Navigate",ed:"✏️ Edit",dl:"🗑️ Delete",ask:"Delete?",tt:"☕ Support",tx:"100% free app for IoM drivers. Buy a coffee:",tb:"💳 Buy a coffee",cl:"Close",lpt:"📦 Loading Plan (LIFO)",lps:"Add drops in unloading order (Stop 1, 2, 3...):",lp0:"-- Pick pin from map or type below --",lpn:"Drop name / address",lph:"Loading order onto truck (front bulkhead to rear doors):",lp1:"1. FRONT FIRST (bulkhead)",lpl:"LAST (at rear doors)",lptot:"Total pallets:",lpclr:"Clear"},
+de:{s:"🔍 Suchen",ad:"💛 Werbung • <b>100% Einnahmen</b> für kranke Kinder",gps:"📍 Wo bin ich",add:"➕ Punkt",np:"Neuer Punkt",ep:"Ändern",n:"Firmenname",d:"Hinweise",c:"Abbrechen",sv:"Speichern",nv:"🚗 Navigieren",ed:"✏️ Ändern",dl:"🗑️ Löschen",ask:"Löschen?",tt:"☕ Spende",tx:"100% kostenlose App für Fahrer auf IoM. Kaffee spendieren:",tb:"💳 Kaffee spendieren",cl:"Schließen",lpt:"📦 Ladeplan (LIFO)",lps:"Stopps in Entladereihenfolge eingeben (Stopp 1, 2, 3...):",lp0:"-- Ort von Karte wählen oder eingeben --",lpn:"Firmenname / Ort",lph:"Ladereihenfolge (von Stirnwand bis Hecktür):",lp1:"1. GANZ NACH VORNE",lpl:"ZULETZT (an der Tür)",lptot:"Paletten gesamt:",lpclr:"Löschen"},
+es:{s:"🔍 Buscar",ad:"💛 Anuncio • <b>100% ingresos</b> para salud infantil",gps:"📍 Dónde estoy",add:"➕ Añadir",np:"Nuevo punto",ep:"Editar",n:"Empresa / lugar",d:"Indicaciones",c:"Cancelar",sv:"Guardar",nv:"🚗 Navegar",ed:"✏️ Editar",dl:"🗑️ Borrar",ask:"¿Borrar?",tt:"☕ Apoyar",tx:"App 100% gratis para conductores IoM. Invita un café:",tb:"💳 Invitar café",cl:"Cerrar",lpt:"📦 Plan de carga (LIFO)",lps:"Añade paradas en orden de descarga (Parada 1, 2, 3...):",lp0:"-- Elegir punto del mapa o escribir --",lpn:"Nombre / dirección",lph:"Orden de carga en el camión (del fondo a las puertas):",lp1:"1. AL FONDO PRIMERO",lpl:"ÚLTIMO (en las puertas)",lptot:"Total palets:",lpclr:"Limpiar"}
 };
 let lang=localStorage.getItem('iom_l')||'pl';
-function setLang(l){lang=l;localStorage.setItem('iom_l',l);langSel.value=l;const t=T[l];search.placeholder=t.s;ad.innerHTML=t.ad;bGps.innerText=t.gps;bAdd.innerText=t.add;pName.placeholder=t.n;pNote.placeholder=t.d;bCan.innerText=t.c;bSav.innerText=t.sv;tTit.innerText=t.tt;tTxt.innerText=t.tx;tBtn.innerText=t.tb;tCls.innerText=t.cl;if(map)draw();}
+function setLang(l){lang=l;localStorage.setItem('iom_l',l);langSel.value=l;const t=T[l];search.placeholder=t.s;ad.innerHTML=t.ad;bGps.innerText=t.gps;bAdd.innerText=t.add;pName.placeholder=t.n;pNote.placeholder=t.d;bCan.innerText=t.c;bSav.innerText=t.sv;tTit.innerText=t.tt;tTxt.innerText=t.tx;tBtn.innerText=t.tb;tCls.innerText=t.cl;lpTit.innerText=t.lpt;lpSub.innerText=t.lps;lpTxt.placeholder=t.lpn;lpClr.innerText=t.lpclr;lpCls.innerText=t.cl;if(map)draw();renderLP();}
 const u=s=>atob(s);
 wBtn.href=u("aHR0cHM6Ly93d3cubWV0Y2hlY2suY29t");rBtn.href=u("aHR0cHM6Ly93d3cubWFueHJhZGlvLmNvbQ==");
 fbBtn.href=u("aHR0cHM6Ly93d3cuZmFjZWJvb2suY29tL3NoYXJlLzFBalNLbkZ5Q0Yv");fBtn.href=u("aHR0cHM6Ly93d3cuc3RlYW0tcGFja2V0LmNvbQ==");
@@ -57,15 +80,20 @@ const PASS="IoM2026";
 let isAdm=localStorage.getItem('iom_adm')==='1';
 function updAdm(){document.querySelectorAll('.adm').forEach(e=>e.style.display=isAdm?'flex':'none');bAdm.innerText=isAdm?'🔓':'🔒';if(map)draw();}
 function togAdm(){if(isAdm){isAdm=false;localStorage.removeItem('iom_adm');updAdm();return;}const p=prompt("Admin PIN:");if(p===PASS){isAdm=true;localStorage.setItem('iom_adm','1');updAdm();}else if(p!==null)alert("Wrong PIN!");}
-let map,coords,editId=null,marks={},places=[];
+let map,coords,editId=null,marks={},places=[],lpItems=JSON.parse(localStorage.getItem('iom_lp')||'[]');
 setLang(lang);updAdm();
+function openLP(){const t=T[lang];const sorted=[...places].sort((a,b)=>a.name.localeCompare(b.name));lpSel.innerHTML=`<option value="">${t.lp0}</option>`+sorted.map(p=>`<option value="${p.name.replace(/"/g,'&quot;')}">${p.name}</option>`).join('');renderLP();lpM.style.display='flex';}
+function addLP(){const name=lpTxt.value.trim();const pal=parseInt(lpPal.value)||1;if(!name)return;lpItems.push({name,pal});localStorage.setItem('iom_lp',JSON.stringify(lpItems));lpTxt.value='';lpSel.value='';lpPal.value='1';renderLP();}
+function delLP(idx){lpItems.splice(idx,1);localStorage.setItem('iom_lp',JSON.stringify(lpItems));renderLP();}
+function clrLP(){lpItems=[];localStorage.removeItem('iom_lp');renderLP();}
+function renderLP(){const t=T[lang];if(!lpItems.length){lpList.innerHTML='';lpOut.innerHTML='';return;}lpList.innerHTML=lpItems.map((x,i)=>`<div class="lp-row"><span><b>Stop ${i+1}:</b> ${x.name} (${x.pal} pal)</span><button onclick="delLP(${i})" style="border:none;background:#fee2e2;color:#dc2626;border-radius:4px;padding:3px 7px;font-weight:bold;cursor:pointer">✕</button></div>`).join('');const rev=[...lpItems].map((x,i)=>({...x,stop:i+1})).reverse();const tot=lpItems.reduce((s,x)=>s+x.pal,0);lpOut.innerHTML=`<div class="lp-plan"><div style="font-weight:bold;color:#065f46;margin-bottom:6px;font-size:13px">${t.lph}</div>`+rev.map((x,idx)=>{const tag=idx===0?` <span style="background:#059669;color:#fff;padding:1px 5px;border-radius:4px;font-size:11px">${t.lp1}</span>`:(idx===rev.length-1?` <span style="background:#d97706;color:#fff;padding:1px 5px;border-radius:4px;font-size:11px">${t.lpl}</span>`:'');return `<div class="lp-step"><b>#${idx+1}:</b> ${x.name} — <b>${x.pal} pal</b> <small>(Stop ${x.stop})</small>${tag}</div>`;}).join('')+`<div style="margin-top:8px;font-weight:bold;font-size:13px;color:#0f172a">${t.lptot} ${tot}</div></div>`;}
 async function loadCloud(){try{const r=await fetch(SB_URL+"?select=*",{headers:HDR});if(r.ok){places=await r.json();localStorage.setItem('iom_v5',JSON.stringify(places));}else{places=JSON.parse(localStorage.getItem('iom_v5'))||[];}}catch(e){places=JSON.parse(localStorage.getItem('iom_v5'))||[];}draw();}
 sc.onload=()=>{map=L.map('map').setView([54.216,-4.548],11);L.layerGroup([L.tileLayer(sat),L.tileLayer(lbl)]).addTo(map);map.on('click',e=>{if(!isAdm)return;editId=null;coords=e.latlng;openM()});loadCloud();};
 function draw(){const t=T[lang];Object.values(marks).forEach(m=>map.removeLayer(m));marks={};places.forEach(p=>{const pic=p.img?`<img class="foto" src="${p.img}">`:'';const ab=isAdm?`<div class="pbtns"><button class="pbtn" style="background:#0284c7" onclick="editP(${p.id})">${t.ed}</button><button class="pbtn" style="background:#dc2626" onclick="delP(${p.id})">${t.dl}</button></div>`:'';marks[p.id]=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br><small>${p.note}</small>${pic}<a class="nav" target="_blank" href="${nav}${p.lat},${p.lng}">${t.nv}</a>${ab}`);});}
 function editP(id){const p=places.find(x=>x.id===id);if(!p)return;editId=id;mTit.innerText=T[lang].ep;pName.value=p.name;pNote.value=p.note;pPhoto.value='';modal.style.display='flex';}
 async function delP(id){if(!confirm(T[lang].ask))return;try{await fetch(SB_URL+"?id=eq."+id,{method:"DELETE",headers:HDR});}catch(e){}places=places.filter(x=>x.id!==id);localStorage.setItem('iom_v5',JSON.stringify(places));draw();}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(places)],{type:"application/json"}));a.download="iom-punkty.json";a.click();}
-function imp(e){const f=e.target.files.item(0);if(!f)return;const r=new FileReader();r.onload=async ev=>{try{const arr=JSON.parse(ev.target.result);places=arr;localStorage.setItem('iom_v5',JSON.stringify(places));draw();let okCount=0,errCode="";for(const item of arr){const res=await fetch(SB_URL,{method:"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},body:JSON.stringify(item)});if(res.ok)okCount++;else errCode=res.status;}if(okCount>0)alert("Wysłano do chmury: "+okCount);else alert("Wczytano lokalnie ("+arr.length+"), błąd chmury: "+errCode);}catch(err){alert("Błąd sieci: "+err.message);}};r.readAsText(f);}
+function imp(e){const f=e.target.files.item(0);if(!f)return;const r=new FileReader();r.onload=async ev=>{try{const arr=JSON.parse(ev.target.result);places=arr;localStorage.setItem('iom_v5',JSON.stringify(places));draw();let okCount=0,errCode="";for(const item of arr){const res=await fetch(SB_URL,{method:"POST",headers:{...HDR,"Prefer":"resolution=merge-duplicates"},body:JSON.stringify(item)});if(res.ok)okCount++;else errCode=res.status;}if(okCount>0)alert("Wysłano do chmury: "+okCount);else alert("Wczytano lokalnie ("+arr.length+"), błąd chmury: "+errCode);}catch(err){alert("Błąd sieci: "+err.message);}};r.readAsText(f);}
 function find(){const q=search.value.toLowerCase().trim();if(!q){res.style.display='none';return;}const f=places.filter(p=>p.name.toLowerCase().includes(q)||p.note.toLowerCase().includes(q));res.innerHTML=f.map(p=>`<div class="item" onclick="go(${p.id})"><b>${p.name}</b></div>`).join('');res.style.display=f.length?'block':'none';}
 function go(id){const p=places.find(x=>x.id===id);res.style.display='none';search.value=p.name;map.setView([p.lat,p.lng],17);marks[id].openPopup();}
 function openM(){mTit.innerText=T[lang].np;pName.value='';pNote.value='';pPhoto.value='';modal.style.display='flex';}
